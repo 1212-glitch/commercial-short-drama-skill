@@ -1,3 +1,17 @@
+# 商业短剧全自动创作 Skill V3.0
+
+[打开 V3.0 完整目录](write-short-drama/) · [阅读主指令](write-short-drama/SKILL.md) · [Notion 原页](https://app.notion.com/p/43e8b5a31b12819d8731d78ba2e12854) · [Notion 快照](docs/NOTION-V3.md)
+
+将 `write-short-drama/` 整个目录导入支持 Agent Skills 的工具。选用 `write-short-drama` 后，粘贴提案或上传文件即可。仓库根目录的 `SKILL.md` 保留 V2.0 工作流。
+
+默认创作 60 集，每集 2 分钟，提案指定的规格优先。逐集检查前三秒、节奏、尾钩和下一集的兑现。局部修补无法解决关键硬伤时，可调整创意并记录原因，保留明确锁定的内容。
+
+- 自动交付人物小传与完整故事大纲、全剧文学剧本、质量检查与修订报告三份 Word。
+- 写作与复审由 AI 助手执行。检查、估时及导出脚本需要 Python 3.9 或以上版本，导出 Word 另需 `python-docx`。详见[工作文件与交付](write-short-drama/references/files.md)。
+- 已完成短篇试写、60 集模拟数据检查与导出测试。真实 60 集商业项目的全流程创作仍待验证。
+
+---
+
 # 商业短剧剧本创作 Skill V2.0
 
 > 商业开发、强戏剧引擎、剧情连续性、情绪兑现与制片级审核版。
