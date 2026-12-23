@@ -1,12 +1,13 @@
-# 商业短剧全自动创作 Skill V3.1
+# 商业短剧全自动创作 Skill V3.2
 
-[打开 V3.1 完整目录](write-short-drama/) · [阅读主指令](write-short-drama/SKILL.md) · [Notion 原页](https://app.notion.com/p/43e8b5a31b12819d8731d78ba2e12854) · [Notion 快照](docs/NOTION-V3.md)
+[打开 V3.2 完整目录](write-short-drama/) · [阅读主指令](write-short-drama/SKILL.md) · [Notion 原页](https://app.notion.com/p/43e8b5a31b12819d8731d78ba2e12854) · [Notion 快照](docs/NOTION-V3.md)
 
 将 `write-short-drama/` 整个目录导入支持 Agent Skills 的工具。选用 `write-short-drama` 后，粘贴提案或上传文件即可。仓库根目录的 `SKILL.md` 保留 V2.0 工作流。
 
 默认创作 60 集，每集 2 分钟，提案指定的规格优先。逐集检查前三秒、节奏、尾钩和下一集的兑现。局部修补无法解决关键硬伤时，可调整创意并记录原因，保留明确锁定的内容。
 
-- V3.1 要求每个场头后紧跟 `△【场景】`，用一两句写清空间、人物或物件位置和影响行动的环境细节。切回旧场写变化。旧稿先补齐描述，缺行、错位或常见占位词会阻止导出。详见[写作示例](write-short-drama/references/writing.md)。
+- V3.2 将分集大纲简化为“集数、标题、完整梗概”，围绕人物动机、行动和后果写成连贯故事。复审时对照原提案检查核心看点和因果。旧版七栏笔记可分批续改，导出前需改写为完整梗概。详见[从提案到分集](write-short-drama/references/development.md)。
+- 延续 V3.1 的场景规则，每个场头后紧跟 `△【场景】`，用一两句写清空间、人物或物件位置和影响行动的环境细节。切回旧场写变化。旧稿先补齐描述，缺行、错位或常见占位词会阻止导出。详见[写作示例](write-short-drama/references/writing.md)。
 - 自动交付人物小传与完整故事大纲、全剧文学剧本、质量检查与修订报告三份 Word。
 - 写作与复审由 AI 助手执行。检查、估时及导出脚本需要 Python 3.9 或以上版本，导出 Word 另需 `python-docx`。详见[工作文件与交付](write-short-drama/references/files.md)。
 - 已完成短篇试写、60 集模拟数据检查与导出测试。真实 60 集商业项目的全流程创作仍待验证。

@@ -94,11 +94,12 @@ class Project:
 
     def table(self,f,cols,wanted=None,upto=None):
         data={} if wanted is not None else []
+        widths=(cols,) if isinstance(cols,int) else cols
         for j,l in enumerate(read(self.root/f).splitlines(),1):
             if not l.strip(): continue
             row=[t.strip() for t in re.split('[|｜]',l)]
-            if len(row)!=cols or any(not t or (STUB.search(t) and not(f=='复盘.txt' and k==2 and t=='-')) for k,t in enumerate(row)):
-                self.err.append(f'{f} 行{j} 应有 {cols} 栏有效内容，请查分隔符或占位文本')
+            if len(row) not in widths or any(not t or (STUB.search(t) and not(f=='复盘.txt' and k==2 and t=='-')) for k,t in enumerate(row)):
+                self.err.append(f'{f} 行{j} 应有 {widths[0]} 栏有效内容，请查分隔符或占位文本')
                 continue
             if wanted is None:
                 data.append(row); continue
@@ -153,16 +154,21 @@ class Project:
 
     def plan(self):
         self.dev=self.prose('开发.md',DEV)
-        self.outlines=self.table('大纲.txt',7,range(1,self.n+1))
+        self.outlines=self.table('大纲.txt',(3,7),range(1,self.n+1))
         self.promises=self.table('承诺.txt',4)
-        titles={}; beats={}; tails={}; opens={}
-        for i,(title,opening,story,change,reward,end) in self.outlines.items():
+        self.legacy=[]  # Preserve older planning notes during incremental rewrites.
+        titles={}; stories={}
+        for i,(title,*parts) in self.outlines.items():
             self.duplicate(titles,title,i,'标题')
-            self.duplicate(opens,opening,i,'大纲开场')
-            self.duplicate(beats,story,i,'核心行动')
-            self.duplicate(tails,end,i,'大纲收尾')
-            if min(len(normalized(b)) for b in [opening,story,change,reward,end])<4:
-                self.warn.append(f'第{i}集大纲可能只写了标签，核对行动与结果')
+            if len(parts)>1:
+                self.legacy.append(i)
+                continue
+            story=parts[0]
+            self.duplicate(stories,story,i,'分集梗概')
+            if len(set(re.findall(r'(?:^|[。！？\s])(?:【)?(开场|承接|变化|回报|集尾|尾钩|终局)(?:】|[：:　])',story)))>=2:
+                self.warn.append(f'第{i}集疑似分栏笔记，请核对是否已写成完整故事')
+        if self.legacy:
+            self.warn.append(f'旧版七栏分集笔记请按原意改写成连贯梗概。涉及集数 {sorted(self.legacy)}')
         for name,source,dest,_ in self.promises:
             if not all(re.fullmatch(r'[1-9]\d*-[1-9]\d*',s) for s in (source,dest)):
                 self.err.append(f'承诺场号无效 {name}');continue
@@ -181,7 +187,7 @@ class Project:
         print(f'《{self.title}》 {i}/{self.n} 集  目标 {self.sec} 秒')
         print(f'逐场检查：每个场头下一行用 {SETTING} 写具体空间、主体位置和影响行动的细节。回切写变化。')
         print('工作记录',read(self.root/'进度.md')[-1500:])
-        print('邻近大纲（承接、行动、结果、回报、尾钩）')
+        print('邻近分集梗概（核对上集后果和下集开头）')
         for j in range(max(1,i-1),min(i+2,self.n)+1):
             print(j,' / '.join(self.outlines[j]))
         print('本集涉及或尚在进行的长线承诺（计划不代表实际发生）')
@@ -374,19 +380,15 @@ def export(p):
     label='人物小传与完整故事大纲'
     d=begin(label)
     prose(d,p.dev)
+    d.add_heading('分集大纲',1)
+    for i in range(1,p.n+1):
+        name,story=p.outlines[i]
+        d.add_heading(f'第{i}集《{name}》',2)
+        d.add_paragraph(story)
     if p.cast:
         d.add_heading('首次发声索引',1)
         d.add_paragraph('按剧本中的发声标记排序。身份、别名和实际首次出场以人物小传为准。','Small')
         for name,(sc,_) in p.cast.items():detail(d,sc,name)
-    d.add_heading('分集大纲',1)
-    for i in range(1,p.n+1):
-        name,first,action,delta,payoff,end=p.outlines[i]
-        d.add_heading(f'第{i}集《{name}》',2)
-        detail(d,'开场' if i==1 else '承接',first)
-        d.add_paragraph(action)
-        detail(d,'变化',delta)
-        detail(d,'回报',payoff)
-        detail(d,'集尾' if i<p.n else '终局',end)
     paths=[save(d,label,None)]
     label='全剧完整文学剧本'
     d=begin(label,True)
@@ -463,6 +465,8 @@ def main():
     elif a.cmd=='packet':p.packet(a.episode)
     else:p.check(getattr(a,'through',None))
     if a.cmd=='seams':p.seams()
+    if a.cmd=='export' and p.legacy:
+        p.err.append('导出前请补齐上述各集的完整梗概（集数｜标题｜梗概）')
     if p.summary():return 1
     if a.cmd=='export':export(p)
     return 0
