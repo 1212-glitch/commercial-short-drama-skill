@@ -14,6 +14,17 @@ REP = ['总体结论','创意与修订','观众与剧作','制作与风险','未
 STUB = re.compile(r'^(?:略|同上|待补|待填|待写|未写|示例|占位|省略|[.…—\-\s]+)$|此处省略|后续雷同|以下省略|待补充正文|其余.{0,5}类推|\bTODO\b',re.I)
 HEAD = re.compile(r'^第0*(\d+)集\s*《(.+)》$')
 SCENE = re.compile(r'^(\d+)-(\d+)\s+(.+?)\s+(内外|内|外)(?:景)?\s+(.+)$')
+SETTING = '△【场景】'
+EMPTY_SETTING = {'同上','同前','同前场','同上场','同上一场','同上集','略','省略','待补','待补充','待填写','待写','待定','场景描述','空镜','此处填写场景描述'}
+
+def valid_setting(line, location):
+    if not line.startswith(SETTING):
+        return False
+    body=line[len(SETTING):].strip()
+    words=normalized(body)
+    return bool(words and words not in EMPTY_SETTING and words!=normalized(location)
+                and not STUB.search(body) and SETTING not in body)
+
 LINE = re.compile(r'^([^：:（(]{1,32}?)(?:[（(]([^）)]*)[）)])?[：:]\s*(.+)$')
 SAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
@@ -168,6 +179,7 @@ class Project:
             return
         if not 1<=i<=self.n:raise ValueError('集号越界')
         print(f'《{self.title}》 {i}/{self.n} 集  目标 {self.sec} 秒')
+        print(f'逐场检查：每个场头下一行用 {SETTING} 写具体空间、主体位置和影响行动的细节。回切写变化。')
         print('工作记录',read(self.root/'进度.md')[-1500:])
         print('邻近大纲（承接、行动、结果、回报、尾钩）')
         for j in range(max(1,i-1),min(i+2,self.n)+1):
@@ -205,7 +217,12 @@ class Project:
                 filled=False;part+=1
                 if (int(match[1]),int(match[2]))!=(i,part):self.err.append(f'{label} 场号错序 {l}')
                 self.places[(match[3],match[4],match[5])]+=1
+                # j is the 1-based header line, hence also the next 0-based index.
+                if j>=len(lines) or not valid_setting(lines[j], match[3]):
+                    self.err.append(f'{i}-{part} {match[3]} 场头后须立即写 {SETTING} 和具体场景描述，不能留空或用占位词')
                 continue
+            if l.startswith(SETTING) and not SCENE.fullmatch(lines[j-2]):
+                self.err.append(f'{i}-{part} 行{j} 场景描述必须紧跟场头，换场请另起场头')
             if not part:self.err.append(f'{label} 行{j} 场头缺失或不符合格式')
             if l.startswith('【') and '】' in l:
                 if not l.startswith(('【片名】','【集名】')):
@@ -381,6 +398,10 @@ def export(p):
         h.paragraph_format.page_break_before=i>1
         for l in lines[1:]:
             if SCENE.match(l):d.add_paragraph(l,'Scene')
+            elif l.startswith(SETTING):
+                row=d.add_paragraph(style='Stage')
+                font(row.add_run(SETTING),10,'116B69',True)
+                row.add_run(l[len(SETTING):])
             elif l.startswith(('△','【')):d.add_paragraph(l,'Stage')
             else:
                 r=d.add_paragraph(style='ScriptLine')
@@ -404,6 +425,7 @@ def export(p):
     for name,a,b,how in p.promises:
         d.add_paragraph(name,'CaptionLine');detail(d,f'{a} → {b}',how)
     d.add_heading('场景与表演负担',1)
+    d.add_paragraph(f'已按场头核对场景描述格式，共 {sum(p.scenes.values())} 场。空间关系、回切变化与可拍性见逐集复核。','Small')
     d.add_paragraph(f'共 {sum(p.scenes.values())} 场。按场头原文统计，地点、内外景和时段的组合共 {len(p.places)} 种。发声标记共 {len(p.cast)} 个，别名可能对应同一人。')
     for (place,side,when),num in p.places.most_common():detail(d,f'{num} 场',f'{place} · {side} · {when}')
     d.add_heading('逐集核查',1)

@@ -1,6 +1,6 @@
 interface:
-  display_name: 商业短剧全自动创作 V3.0
-  short_description: 从一份提案写到全剧定稿，自动完成人物小传、分集大纲、逐集创作与审改
+  display_name: 商业短剧全自动创作 V3.1
+  short_description: 从一份提案写到全剧定稿，自动完成人物小传、分集大纲、逐场描述、剧本创作与审改
   default_prompt: 请用 $write-short-drama 把这份提案写成完整短剧，自动复核、重写并交付全套 Word 文档。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
