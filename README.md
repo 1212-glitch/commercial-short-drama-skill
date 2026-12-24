@@ -2,7 +2,7 @@
 
 [打开 V3.2 完整目录](write-short-drama/) · [阅读主指令](write-short-drama/SKILL.md) · [Notion 原页](https://app.notion.com/p/43e8b5a31b12819d8731d78ba2e12854) · [Notion 快照](docs/NOTION-V3.md)
 
-将 `write-short-drama/` 整个目录导入支持 Agent Skills 的工具。选用 `write-short-drama` 后，粘贴提案或上传文件即可。仓库根目录的 `SKILL.md` 保留 V2.0 工作流。
+将 `write-short-drama/` 整个目录导入支持 Agent Skills 的工具。选用 `write-short-drama` 后，粘贴提案或上传文件即可。旧版 V2.0 工作流移至 [`legacy/v2/`](legacy/v2/)。脚本测试运行 `python3 -m unittest discover -s tests`，依赖见 `requirements.txt`。
 
 默认创作 60 集，每集 2 分钟，提案指定的规格优先。逐集检查前三秒、节奏、尾钩和下一集的兑现。局部修补无法解决关键硬伤时，可调整创意并记录原因，保留明确锁定的内容。
 
@@ -73,7 +73,7 @@
 ## 目录结构
 
 ```text
-commercial-short-drama-skill-v2.0/
+legacy/v2/
 ├── SKILL.md
 ├── README.md
 ├── CHANGELOG.md

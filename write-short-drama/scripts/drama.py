@@ -11,7 +11,14 @@ import zipfile
 
 DEV = ['项目与世界','人物小传','人物关系','故事大纲']
 REP = ['总体结论','创意与修订','观众与剧作','制作与风险','未决事项']
-STUB = re.compile(r'^(?:略|同上|待补|待填|待写|未写|示例|占位|省略|[.…—\-\s]+)$|此处省略|后续雷同|以下省略|待补充正文|其余.{0,5}类推|\bTODO\b',re.I)
+STUB = re.compile(r'^(?:略|同上|待补|待填|待写|未写|示例|占位|省略|[.…—\-\s]+)$|\bTODO\b',re.I)
+# 占位语只在整行或括号内出现时拦截，避免误伤正常台词
+PHRASE = r'(?:此处省略|后续雷同|以下省略|待补充正文|其余.{0,5}类推)'
+PLACEHOLDER = re.compile(r'^(?:△\s*)?'+PHRASE+r'.{0,10}$|[（(【\[]\s*'+PHRASE)
+RULE = re.compile(r'^(?:-{3,}|\*{3,}|_{3,})$')
+VOICE_TAG = re.compile(r'^【(?:旁白|画外音|内心独白|OS|VO)】',re.I)
+ACTION_LIKE = re.compile(r'[，,。！？!?]|(?:说|喊|道|叫|问|吼)$')
+PAUSE = re.compile(r'^[….。！？!?—]+$')
 HEAD = re.compile(r'^第0*(\d+)集\s*《(.+)》$')
 SCENE = re.compile(r'^(\d+)-(\d+)\s+(.+?)\s+(内外|内|外)(?:景)?\s+(.+)$')
 SETTING = '△【场景】'
@@ -88,7 +95,7 @@ class Project:
             section=re.search(r'^# +'+re.escape(h)+r'[ \t]*\n(.*?)(?=^# |\Z)',raw,re.M|re.S)
             if not section or not re.sub(r'^#+.*','',section.group(1),flags=re.M).strip():
                 self.err.append(f'{name} 缺标题或内容 # {h}')
-        if any(STUB.search(s.strip()) for s in raw.splitlines() if s.strip()):
+        if any(STUB.search(t) or PLACEHOLDER.search(t) for t in map(str.strip,raw.splitlines()) if t and not RULE.match(t)):
             self.err.append(name+' 有占位内容')
         return raw
 
@@ -215,7 +222,7 @@ class Project:
             self.err.append(label+' 标题格式、编号或大纲标题不一致')
         part=0; act=0; spoken=0; moments=[]; filled=False; unit=[]
         for j,l in enumerate(lines[1:],2):
-            if STUB.search(l) or HEAD.match(l) or re.search('^(编审|审改记录|本集钩子|下集看点|节奏分析|前情承接)[：:]',l):
+            if STUB.search(l) or PLACEHOLDER.search(l) or HEAD.match(l) or re.search('^(编审|审改记录|本集钩子|下集看点|节奏分析|前情承接)[：:]',l):
                 self.err.append(f'{label} 行{j} 异常或占位内容')
             match=SCENE.fullmatch(l)
             if match:
@@ -230,6 +237,9 @@ class Project:
             if l.startswith(SETTING) and not SCENE.fullmatch(lines[j-2]):
                 self.err.append(f'{i}-{part} 行{j} 场景描述必须紧跟场头，换场请另起场头')
             if not part:self.err.append(f'{label} 行{j} 场头缺失或不符合格式')
+            if VOICE_TAG.match(l):
+                self.err.append(f'{label} 行{j} 旁白类内容须写成“旁白：内容”，否则不计时')
+                continue
             if l.startswith('【') and '】' in l:
                 if not l.startswith(('【片名】','【集名】')):
                     moments.append(l)
@@ -237,11 +247,15 @@ class Project:
             if l.startswith('△') and normalized(l):
                 act+=1; filled=True; unit.append(l); moments.append(l); continue
             line=LINE.fullmatch(l)
-            if not line or not normalized(line[3]):
+            if not line or not (normalized(line[3]) or PAUSE.match(line[3])):
                 self.err.append(f'{label} 行{j} 检查场号、动作或台词格式 {l[:30]}');continue
             name=line[1].strip()
+            if PLACEHOLDER.search(line[3]):
+                self.err.append(f'{label} 行{j} 台词为占位内容')
+            if name not in self.dev and ACTION_LIKE.search(name):
+                self.err.append(f'{label} 行{j} 疑似漏写 △ 的动作行 {l[:30]}')
             self.cast.setdefault(name,(f'{i}-{part}',line[2] or ''))
-            spoken+=len(normalized(re.sub(r'（[^）]*）','',line[3])))
+            spoken+=len(normalized(re.sub(r'[（(][^）)]*[）)]','',line[3])))
             moments.append(l);unit.append(line[3]);filled=True
             if len(normalized(line[3]))>55:self.warn.append(f'{i}-{part} {name} 有长句，检查是否能改用行动')
         if not part or not filled or not act or len(unit)<2:
@@ -353,7 +367,7 @@ def export(p):
     def prose(d,raw):
         for l in raw.splitlines():
             l=l.strip()
-            if not l: continue
+            if not l or RULE.match(l): continue
             if l.startswith('# '):d.add_heading(l[2:],1)
             elif l.startswith('## '):d.add_heading(l[3:],2)
             elif l.startswith('- '):d.add_paragraph('•  '+l[2:])
